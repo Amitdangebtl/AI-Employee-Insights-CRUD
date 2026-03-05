@@ -1,0 +1,138 @@
+﻿@{
+    ViewData["Title"] = "Employee Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mt-4">
+    <h2 class="text-center mb-4">AI Employee Insights + CRUD</h2>
+
+    <div class="text-center mb-3">
+        <button onclick="callApi('SalariesDesc')" class="btn btn-primary m-1">Salaries (High → Low)</button>
+        <button onclick="callApi('AvgSalary')" class="btn btn-info m-1">Average Salary</button>
+        <button onclick="callApi('DeptHighest')" class="btn btn-warning m-1">Dept Highest</button>
+
+        <input id="spikeMultiplier" placeholder="Multiplier (ex: 1.5)" type="number" step="0.1" class="form-control d-inline w-25 m-1" />
+        <button onclick="callApi('DetectSpike?multiplier=' + document.getElementById('spikeMultiplier').value)" class="btn btn-danger m-1">Detect Salary Spike</button>
+    </div>
+
+    <div class="card p-3 shadow mt-3">
+        <h4>Search Employee</h4>
+        <input id="searchName" placeholder="Enter name" class="form-control mb-2" />
+        <button onclick="searchEmp()" class="btn btn-dark">Search</button>
+        <div id="searchMsg" class="mt-2 text-danger"></div>
+    </div>
+
+    <div class="card p-3 shadow mt-3">
+        <h4>Employees</h4>
+        <div class="table-responsive">
+            <table id="empTable" class="table table-bordered"></table>
+        </div>
+    </div>
+
+    <div class="card p-3 shadow mt-3">
+        <h4>Add Employee</h4>
+        <form method="post" asp-action="Insert">
+            <input name="Name" placeholder="Name" class="form-control mb-2" required />
+            <input name="Salary" placeholder="Salary" type="number" class="form-control mb-2" required />
+            <input name="Department" placeholder="Department" class="form-control mb-2" required />
+            <button type="submit" class="btn btn-success">Insert</button>
+        </form>
+    </div>
+
+    <div class="card p-3 shadow mt-3">
+        <h4>Update Employee</h4>
+        <form method="post" asp-action="Update">
+            <input name="id" placeholder="Employee ID" type="number" class="form-control mb-2" required />
+            <input name="Name" placeholder="Name" class="form-control mb-2" required />
+            <input name="Salary" placeholder="Salary" type="number" class="form-control mb-2" required />
+            <input name="Department" placeholder="Department" class="form-control mb-2" required />
+            <button type="submit" class="btn btn-primary">Update</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    async function callApi(action) {
+        let url = "/empmvc/" + action;
+        url = url.replace(/\/+/g, "/");
+
+        let res = await fetch(url, { method: "GET" });
+        let txt = await res.text();
+
+        if (action === "SalariesDesc") {
+            let data = JSON.parse(txt);
+            let table = "<tr><th>ID</th><th>Name</th><th>Salary</th><th>Department</th><th>Action</th></tr>";
+
+            for (let i = 0; i < data.length; i++) {
+                table += `
+                <tr>
+                    <td>${data[i].id}</td>
+                    <td>${data[i].name}</td>
+                    <td>${data[i].salary}</td>
+                    <td>${data[i].department}</td>
+                    <td>
+                        <button class="btn btn-sm btn-danger" onclick="deleteConfirm(${data[i].id})">Delete</button>
+                    </td>
+                </tr>`;
+            }
+            document.getElementById("empTable").innerHTML = table;
+            return;
+        }
+
+        if (action === "AvgSalary") {
+            document.getElementById("empTable").innerHTML = `<tr><th>Average Salary</th></tr><tr><td>${txt}</td></tr>`;
+            return;
+        }
+
+        if (action.startsWith("DetectSpike")) {
+            document.getElementById("empTable").innerHTML = `<tr><th>Spike Count</th></tr><tr><td>${txt}</td></tr>`;
+            return;
+        }
+
+        if (action === "DeptHighest") {
+            let data = JSON.parse(txt);
+            let table = "<tr><th>Department</th><th>Highest Salary</th><th>Employee</th></tr>";
+            for (let i = 0; i < data.length; i++) {
+                table += `<tr><td>${data[i].department}</td><td>${data[i].highestSalary}</td><td>${data[i].employee.name} (${data[i].employee.salary})</td></tr>`;
+            }
+            document.getElementById("empTable").innerHTML = table;
+            return;
+        }
+
+        document.getElementById("empTable").innerHTML = `<tr><th>Result</th></tr><tr><td>${txt}</td></tr>`;
+    }
+
+    async function searchEmp() {
+        let name = document.getElementById("searchName").value;
+        let res = await fetch("/empmvc/Search?name=" + encodeURIComponent(name), { method: "GET" });
+        let txt = await res.text();
+
+        if (!res.ok) {
+            document.getElementById("searchMsg").innerText = txt;
+            document.getElementById("empTable").innerHTML = "";
+        } else {
+            document.getElementById("searchMsg").innerText = "";
+            document.getElementById("empTable").innerHTML = `<tr><th>Employee Found</th></tr><tr><td>${txt}</td></tr>`;
+        }
+    }
+
+    async function deleteConfirm(id) {
+        if (!confirm("Are you sure you want to delete this employee?")) {
+            alert("Delete cancelled ❌");
+            return;
+        }
+
+        // 🔥 Correct POST call to MVC Delete action
+        let url = "/empmvc/Delete?id=" + id;
+        let res = await fetch(url, { method: "POST" });
+
+        if (res.ok) {
+            alert("Employee deleted successfully ✔");
+            callApi("SalariesDesc");
+        } else {
+            alert("Delete failed ❌");
+        }
+    }
+
+    window.onload = () => callApi("SalariesDesc");
+</script>

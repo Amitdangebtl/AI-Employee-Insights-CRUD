@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "New Profile",
+    "Projects": [
+      {
+        "Path": "AIEmployeeAPI\\AIEmployeeAPI.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "Ui_AIEmployeeInsights\\Ui_AIEmployeeInsights.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]
